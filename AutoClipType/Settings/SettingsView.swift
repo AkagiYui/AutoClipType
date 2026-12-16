@@ -7,6 +7,7 @@ struct SettingsView: View {
     @State private var characterDelay = 0.1
     @State private var startDelay = 0.0
     @State private var hotKey = HotKey.defaultTrigger
+    @State private var stopOnEscape = false
     @State private var launchAtLogin = false
     @State private var settingsOpenFailed = false
 
@@ -53,6 +54,12 @@ struct SettingsView: View {
                     .buttonStyle(.borderless)
                     .help(String(localized: "settings.restoreDefaults"))
                 }
+
+                Toggle("settings.stopOnEscape", isOn: $stopOnEscape)
+                    .onChange(of: stopOnEscape) { _, enabled in
+                        settings.stopOnEscape = enabled
+                        AppServices.shared.autoClipType.updateEscapeHotKey()
+                    }
 
                 Text("settings.hotkeyStopHint")
                     .font(.footnote)
@@ -181,6 +188,7 @@ struct SettingsView: View {
         characterDelay = settings.characterDelay
         startDelay = settings.startDelay
         hotKey = settings.hotKey
+        stopOnEscape = settings.stopOnEscape
         launchAtLogin = settings.launchAtLogin
         refreshPermissionState()
     }

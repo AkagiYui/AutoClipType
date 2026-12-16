@@ -7,10 +7,17 @@ final class AutoClipType {
     private let settings: SettingsStore
     private let appState: AppState
     private let notificationService: NotificationService
+    private let escapeHotKey: HotKeyRegistrar
     private var typingTask: Task<Void, Never>?
     private var typingGeneration = 0
 
-    init(settings: SettingsStore, appState: AppState, notificationService: NotificationService) {
+    init(
+        settings: SettingsStore,
+        appState: AppState,
+        notificationService: NotificationService,
+        escapeHotKey: HotKeyRegistrar
+    ) {
+        self.escapeHotKey = escapeHotKey
         self.settings = settings
         self.appState = appState
         self.notificationService = notificationService
@@ -39,7 +46,16 @@ final class AutoClipType {
             return
         }
 
-        let tokens = TextTokenizer.tokens(for: text)
+        startTyping(TextTokenizer.tokens(for: text)) { token in
+            // Cancellation can only interrupt typing between complete keystrokes.
+            for event in KeyboardEvents.make(for: token) {
+                event.post(tap: .cghidEventTap)
+            }
+        }
+    }
+
+    func startTyping(_ tokens: [TextToken], post: @escaping (TextToken) -> Void) {
+        guard typingTask == nil else { return }
         let startDelay = settings.startDelay
         let characterDelay = settings.characterDelay
         typingGeneration += 1
@@ -48,29 +64,54 @@ final class AutoClipType {
         appState.isTyping = true
         typingTask = Task { [weak self] in
             do {
-                try await Task.sleep(nanoseconds: UInt64(startDelay * 1_000_000_000))
+                var delay = startDelay
                 for token in tokens {
-                    try Task.checkCancellation()
-                    // Finish each keystroke, including Shift release, before allowing cancellation.
-                    for event in KeyboardEvents.make(for: token) {
-                        event.post(tap: .cghidEventTap)
+                    if delay > 0 {
+                        try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                    } else {
+                        await Task.yield()
                     }
-                    try await Task.sleep(nanoseconds: UInt64(characterDelay * 1_000_000_000))
+                    try Task.checkCancellation()
+                    post(token)
+                    delay = characterDelay
                 }
             } catch {
+                // Cancellation interrupts the start delay or the gap between keys.
             }
 
-            await MainActor.run {
-                guard self?.typingGeneration == generation else { return }
-                self?.typingTask = nil
-                self?.appState.isTyping = false
+            guard self?.typingGeneration == generation else { return }
+            self?.finishTyping()
+        }
+        updateEscapeHotKey()
+    }
+
+    func updateEscapeHotKey() {
+        guard isTyping, settings.stopOnEscape else {
+            escapeHotKey.unregister()
+            return
+        }
+        guard escapeHotKey.registeredID == nil else { return }
+        let generation = typingGeneration
+        let registered = escapeHotKey.registerEscape { [weak self] in
+            Task { @MainActor in
+                guard let self, self.typingGeneration == generation, self.isTyping,
+                      self.settings.stopOnEscape else { return }
+                self.stopTyping()
             }
+        }
+        if !registered {
+            notificationService.notifyImportantError(titleKey: "notification.escapeUnavailable.title")
         }
     }
 
     func stopTyping() {
-        typingGeneration += 1
         typingTask?.cancel()
+        finishTyping()
+    }
+
+    private func finishTyping() {
+        typingGeneration += 1
+        escapeHotKey.unregister()
         typingTask = nil
         appState.isTyping = false
     }

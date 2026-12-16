@@ -2,25 +2,38 @@ import Carbon
 import Foundation
 
 final class HotKeyRegistrar {
+    private static var nextID: UInt32 = 0
+    private(set) var registeredID: EventHotKeyID?
     private var hotKeyRef: EventHotKeyRef?
     private var eventHandlerRef: EventHandlerRef?
     private var onTrigger: (() -> Void)?
 
-    func register(_ hotKey: HotKey, onTrigger triggerHandler: @escaping () -> Void) {
-        unregister()
-        guard hotKey.isValid else { return }
-        onTrigger = triggerHandler
+    func register(_ hotKey: HotKey, onTrigger: @escaping () -> Void) {
+        guard hotKey.isValid else {
+            unregister()
+            return
+        }
+        _ = register(keyCode: hotKey.keyCode, modifiers: hotKey.carbonModifiers, onTrigger: onTrigger)
+    }
 
+    // Plain Esc is only valid for temporary cancellation, never as a typing trigger.
+    func registerEscape(onTrigger: @escaping () -> Void) -> Bool {
+        register(keyCode: UInt32(kVK_Escape), modifiers: 0, onTrigger: onTrigger)
+    }
+
+    private func register(keyCode: UInt32, modifiers: UInt32, onTrigger: @escaping () -> Void) -> Bool {
+        unregister()
+        Self.nextID &+= 1
+        let hotKeyID = EventHotKeyID(signature: OSType(0x43545950), id: Self.nextID)
         var eventType = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         let selfPointer = Unmanaged.passUnretained(self).toOpaque()
 
         let installStatus = InstallEventHandler(
             GetApplicationEventTarget(),
-            { _, _, userData in
-                guard let userData else { return noErr }
+            { _, event, userData in
+                guard let event, let userData else { return OSStatus(eventNotHandledErr) }
                 let registrar = Unmanaged<HotKeyRegistrar>.fromOpaque(userData).takeUnretainedValue()
-                registrar.onTrigger?()
-                return noErr
+                return registrar.handle(event)
             },
             1,
             &eventType,
@@ -29,25 +42,36 @@ final class HotKeyRegistrar {
         )
         guard installStatus == noErr else {
             NSLog("Failed to install hotkey handler: \(installStatus)")
-            eventHandlerRef = nil
-            self.onTrigger = nil
-            return
+            return false
         }
 
-        let hotKeyID = EventHotKeyID(signature: OSType(0x43545950), id: 1)
         let registerStatus = RegisterEventHotKey(
-            hotKey.keyCode,
-            hotKey.carbonModifiers,
-            hotKeyID,
-            GetApplicationEventTarget(),
-            0,
-            &hotKeyRef
+            keyCode, modifiers, hotKeyID, GetApplicationEventTarget(), 0, &hotKeyRef
         )
         guard registerStatus == noErr else {
             NSLog("Failed to register hotkey: \(registerStatus)")
             unregister()
-            return
+            return false
         }
+        self.onTrigger = onTrigger
+        registeredID = hotKeyID
+        return true
+    }
+
+    // All Carbon hotkeys share the application event target. Let other handlers
+    // receive their own events and ignore queued presses from older registrations.
+    private func handle(_ event: EventRef) -> OSStatus {
+        var id = EventHotKeyID()
+        let status = GetEventParameter(
+            event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
+            nil, MemoryLayout<EventHotKeyID>.size, nil, &id
+        )
+        guard status == noErr, let registeredID,
+              id.signature == registeredID.signature, id.id == registeredID.id else {
+            return OSStatus(eventNotHandledErr)
+        }
+        onTrigger?()
+        return noErr
     }
 
     func unregister() {
@@ -65,6 +89,7 @@ final class HotKeyRegistrar {
             }
             self.eventHandlerRef = nil
         }
+        registeredID = nil
         onTrigger = nil
     }
 

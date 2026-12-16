@@ -47,6 +47,11 @@ final class SettingsStore {
         }
     }
 
+    var stopOnEscape: Bool {
+        get { defaults.bool(forKey: SettingsKeys.stopOnEscape) }
+        set { defaults.set(newValue, forKey: SettingsKeys.stopOnEscape) }
+    }
+
     var launchAtLogin: Bool {
         get { defaults.bool(forKey: SettingsKeys.launchAtLogin) }
         set { defaults.set(newValue, forKey: SettingsKeys.launchAtLogin) }

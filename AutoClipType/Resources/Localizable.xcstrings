@@ -150,6 +150,22 @@
         }
       }
     },
+    "notification.escapeUnavailable.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esc is unavailable. Press the trigger hotkey again to stop typing."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esc 暂不可用，请再次按下触发热键停止输入。"
+          }
+        }
+      }
+    },
     "notification.clipboardEmpty.title" : {
       "localizations" : {
         "en" : {
@@ -370,6 +386,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "输入过程中再次按下此热键可停止输入。"
+          }
+        }
+      }
+    },
+    "settings.stopOnEscape" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press Esc to stop typing"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按 Esc 停止本次输入"
           }
         }
       }

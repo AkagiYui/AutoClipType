@@ -12,7 +12,8 @@ final class AppServices {
     lazy var autoClipType = AutoClipType(
         settings: settingsStore,
         appState: appState,
-        notificationService: notificationService
+        notificationService: notificationService,
+        escapeHotKey: HotKeyRegistrar()
     )
 
     private init() {}
