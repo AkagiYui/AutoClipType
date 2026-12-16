@@ -214,6 +214,86 @@
         }
       }
     },
+    "permissions.dismiss" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "好"
+          }
+        }
+      }
+    },
+    "permissions.instructions.accessibility" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In System Settings → Privacy & Security → Accessibility, enable AutoClipType. If it’s missing, click + to add it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前往“系统设置 → 隐私与安全性 → 辅助功能”，打开 AutoClipType。若未列出，请点按“+”添加。"
+          }
+        }
+      }
+    },
+    "permissions.instructions.deviceControl" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In System Settings → Privacy & Security → Device Control and Data Access, allow AutoClipType."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前往“系统设置 → 隐私与安全性 → 设备控制和数据访问”，允许 AutoClipType。"
+          }
+        }
+      }
+    },
+    "permissions.instructions.protectionOverride" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In System Settings → Privacy & Security → System & App Protection Override, click + and select AutoClipType. Choose which apps it can type in."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前往“系统设置 → 隐私与安全性 → 系统与 App 保护覆盖”，点按“+”并选择 AutoClipType，再选择允许输入的 App。"
+          }
+        }
+      }
+    },
+    "permissions.openFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t open System Settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开系统设置"
+          }
+        }
+      }
+    },
     "permissions.openSystemSettings" : {
       "localizations" : {
         "en" : {
@@ -290,90 +370,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "输入过程中再次按下此热键可停止输入。"
-          }
-        }
-      }
-    },
-    "settings.inputMode" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Input mode"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "输入模式"
-          }
-        }
-      }
-    },
-    "settings.inputMode.physicalKeyboard" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Physical Keyboard"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "物理键盘"
-          }
-        }
-      }
-    },
-    "settings.inputMode.physicalKeyboard.description" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sends real key codes for ASCII text. Best for browsers, noVNC, and remote consoles."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按真实键码输入 ASCII 文本，适合浏览器、noVNC 和远程控制台。"
-          }
-        }
-      }
-    },
-    "settings.inputMode.unicodeEvents" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unicode Events"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unicode 事件"
-          }
-        }
-      }
-    },
-    "settings.inputMode.unicodeEvents.description" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sends Unicode text events for local macOS apps. Some browsers and VNC clients may ignore this text payload."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "发送 Unicode 文本事件，适合本机 macOS 应用；部分浏览器和 VNC 客户端可能忽略文本内容。"
           }
         }
       }

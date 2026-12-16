@@ -6,29 +6,42 @@ struct PermissionService {
         AXIsProcessTrusted()
     }
 
-    /// Asks the system for accessibility access.
-    ///
-    /// Unlike `isAccessibilityTrusted`, this uses the prompting API, which both
-    /// shows the native "允许控制此电脑" dialog and registers the app in
-    /// 系统设置 > 隐私与安全性 > 辅助功能. Without ever calling this, the app never
-    /// appears in that list and users have to add it manually with the "+" button.
+    /// macOS decides whether to display a prompt. A request alone may show no UI.
     @discardableResult
     static func requestAccessibility() -> Bool {
         let promptKey = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
         return AXIsProcessTrustedWithOptions([promptKey: true] as CFDictionary)
     }
 
-    static func openAccessibilitySettings() {
-        let urls = [
-            "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility",
-            "x-apple.systempreferences:com.apple.preference.universalaccess"
-        ]
+    static var settingsInstructions: String {
+        if #available(macOS 27.3, *) {
+            return String(localized: "permissions.instructions.protectionOverride")
+        } else if #available(macOS 27, *) {
+            return String(localized: "permissions.instructions.deviceControl")
+        } else {
+            return String(localized: "permissions.instructions.accessibility")
+        }
+    }
 
-        for urlString in urls {
-            guard let url = URL(string: urlString) else { continue }
-            if NSWorkspace.shared.open(url) {
-                return
+    static func openAccessibilitySettings(
+        trusted: Bool,
+        request: () -> Bool = { requestAccessibility() },
+        open: (URL) -> Bool = { NSWorkspace.shared.open($0) }
+    ) -> Bool {
+        // Register the request so the app can appear under Recently Requested.
+        // Always follow it with the explicit navigation the user asked for.
+        if !trusted {
+            _ = request()
+        }
+        let destinations = [
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility",
+            "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension"
+        ]
+        for destination in destinations {
+            if let url = URL(string: destination), open(url) {
+                return true
             }
         }
+        return false
     }
 }

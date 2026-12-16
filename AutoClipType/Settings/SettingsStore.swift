@@ -51,18 +51,4 @@ final class SettingsStore {
         get { defaults.bool(forKey: SettingsKeys.launchAtLogin) }
         set { defaults.set(newValue, forKey: SettingsKeys.launchAtLogin) }
     }
-
-    var inputMode: InputMode {
-        get {
-            guard let rawValue = defaults.string(forKey: SettingsKeys.inputMode),
-                  let mode = InputMode(rawValue: rawValue) else {
-                return SettingsDefaults.inputMode
-            }
-            return mode
-        }
-        set {
-            defaults.set(newValue.rawValue, forKey: SettingsKeys.inputMode)
-        }
-    }
-
 }

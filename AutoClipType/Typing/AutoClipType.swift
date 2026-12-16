@@ -1,5 +1,4 @@
 import AppKit
-import Carbon
 import CoreGraphics
 import Foundation
 
@@ -43,7 +42,6 @@ final class AutoClipType {
         let tokens = TextTokenizer.tokens(for: text)
         let startDelay = settings.startDelay
         let characterDelay = settings.characterDelay
-        let inputMode = settings.inputMode
         typingGeneration += 1
         let generation = typingGeneration
 
@@ -53,7 +51,10 @@ final class AutoClipType {
                 try await Task.sleep(nanoseconds: UInt64(startDelay * 1_000_000_000))
                 for token in tokens {
                     try Task.checkCancellation()
-                    Self.post(token, inputMode: inputMode)
+                    // Finish each keystroke, including Shift release, before allowing cancellation.
+                    for event in KeyboardEvents.make(for: token) {
+                        event.post(tap: .cghidEventTap)
+                    }
                     try await Task.sleep(nanoseconds: UInt64(characterDelay * 1_000_000_000))
                 }
             } catch {
@@ -72,78 +73,5 @@ final class AutoClipType {
         typingTask?.cancel()
         typingTask = nil
         appState.isTyping = false
-    }
-
-    private static func post(_ token: TextToken, inputMode: InputMode) {
-        switch token {
-        case .returnKey:
-            postReturn()
-        case .text(let text):
-            switch inputMode {
-            case .physicalKeyboard:
-                postPhysical(text)
-            case .unicodeEvents:
-                postUnicode(text)
-            }
-        }
-    }
-
-    private static func postReturn() {
-        guard let source = CGEventSource(stateID: .hidSystemState) else {
-            return
-        }
-
-        postKey(CGKeyCode(kVK_Return), keyDown: true, flags: [], source: source)
-        postKey(CGKeyCode(kVK_Return), keyDown: false, flags: [], source: source)
-    }
-
-    private static func postUnicode(_ text: String) {
-        guard let source = CGEventSource(stateID: .hidSystemState),
-              let keyDown = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: true),
-              let keyUp = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: false) else {
-            return
-        }
-
-        // Override any physical modifier keys still held from the trigger hotkey.
-        keyDown.flags = []
-        keyUp.flags = []
-
-        let utf16 = Array(text.utf16)
-        utf16.withUnsafeBufferPointer { buffer in
-            guard let baseAddress = buffer.baseAddress else { return }
-            keyDown.keyboardSetUnicodeString(stringLength: buffer.count, unicodeString: baseAddress)
-            keyUp.keyboardSetUnicodeString(stringLength: buffer.count, unicodeString: baseAddress)
-        }
-
-        keyDown.post(tap: .cghidEventTap)
-        keyUp.post(tap: .cghidEventTap)
-    }
-
-    private static func postPhysical(_ text: String) {
-        guard let stroke = PhysicalKeyboardMapper.keyStroke(for: text),
-              let source = CGEventSource(stateID: .hidSystemState) else {
-            return
-        }
-
-        // Explicitly drive the modifier state so physical modifier keys still
-        // held from the trigger hotkey don't leak into the synthesized events.
-        let flags: CGEventFlags = stroke.usesShift ? .maskShift : []
-
-        if stroke.usesShift {
-            postKey(CGKeyCode(kVK_Shift), keyDown: true, flags: flags, source: source)
-        }
-        postKey(stroke.keyCode, keyDown: true, flags: flags, source: source)
-        postKey(stroke.keyCode, keyDown: false, flags: flags, source: source)
-        if stroke.usesShift {
-            postKey(CGKeyCode(kVK_Shift), keyDown: false, flags: [], source: source)
-        }
-    }
-
-    private static func postKey(_ keyCode: CGKeyCode, keyDown: Bool, flags: CGEventFlags, source: CGEventSource) {
-        guard let event = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: keyDown) else {
-            return
-        }
-        event.flags = flags
-        event.post(tap: .cghidEventTap)
     }
 }

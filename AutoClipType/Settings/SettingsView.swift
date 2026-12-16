@@ -8,26 +8,11 @@ struct SettingsView: View {
     @State private var startDelay = 0.0
     @State private var hotKey = HotKey.defaultTrigger
     @State private var launchAtLogin = false
-    @State private var inputMode = InputMode.physicalKeyboard
+    @State private var settingsOpenFailed = false
 
     var body: some View {
         Form {
             Section(String(localized: "settings.typing")) {
-                Picker(String(localized: "settings.inputMode"), selection: $inputMode) {
-                    ForEach(InputMode.allCases) { mode in
-                        Text(String(localized: String.LocalizationValue(mode.titleKey)))
-                            .tag(mode)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .onChange(of: inputMode) { _, newValue in
-                    settings.inputMode = newValue
-                }
-
-                Text(String(localized: String.LocalizationValue(inputMode.descriptionKey)))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-
                 delayRow(
                     title: String(localized: "settings.characterDelay"),
                     value: delayBinding(
@@ -74,7 +59,7 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Section(String(localized: "permissions.accessibility")) {
+            Section {
                 HStack(spacing: 12) {
                     Image(systemName: appState.accessibilityTrusted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                         .foregroundStyle(appState.accessibilityTrusted ? .green : .yellow)
@@ -84,15 +69,22 @@ struct SettingsView: View {
                     Spacer()
 
                     Button(String(localized: "permissions.openSystemSettings")) {
-                        if appState.accessibilityTrusted {
-                            // Already granted: let the user jump to Settings to review or revoke.
-                            PermissionService.openAccessibilitySettings()
-                        } else {
-                            // Not granted: the system prompt already offers "打开系统设置",
-                            // so just request and let that dialog guide the user.
-                            PermissionService.requestAccessibility()
-                        }
+                        settingsOpenFailed = !PermissionService.openAccessibilitySettings(
+                            trusted: PermissionService.isAccessibilityTrusted
+                        )
                     }
+                    .alert("permissions.openFailed", isPresented: $settingsOpenFailed) {
+                        Button("permissions.dismiss", role: .cancel) {}
+                    } message: {
+                        Text(PermissionService.settingsInstructions)
+                    }
+                }
+            } header: {
+                Text("permissions.accessibility")
+            } footer: {
+                if !appState.accessibilityTrusted {
+                    Text(PermissionService.settingsInstructions)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
@@ -108,13 +100,15 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .padding(20)
-        // Constrain width only; height is left to the content so the hosting
-        // controller can size the window to fit (see SettingsWindowController).
+        // Fill the window; SettingsWindowController measures the content once to
+        // pick the initial height, and the Form scrolls if the user shrinks it.
         .frame(
             minWidth: SettingsWindowLayout.minimumContentSize.width,
-            idealWidth: SettingsWindowLayout.defaultContentSize.width
+            idealWidth: SettingsWindowLayout.defaultContentSize.width,
+            maxWidth: .infinity,
+            minHeight: SettingsWindowLayout.minimumContentSize.height,
+            maxHeight: .infinity
         )
-        .fixedSize(horizontal: false, vertical: true)
         .navigationTitle(String(localized: "settings.title"))
         .onAppear(perform: loadState)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -188,7 +182,6 @@ struct SettingsView: View {
         startDelay = settings.startDelay
         hotKey = settings.hotKey
         launchAtLogin = settings.launchAtLogin
-        inputMode = settings.inputMode
         refreshPermissionState()
     }
 
