@@ -53,4 +53,6 @@ AutoClipType 靠 `CGEventPost` 合成并发送键盘事件来"打字"，这属�
 
 ## 构建与分发
 
+本机已有 Developer ID 签名身份并已在 Xcode 登录项目团队时，运行 `./scripts/notarize-local.sh` 即可提交 Apple 公证并生成已验证的 ZIP。无需连接其他开发机。
+
 签名、公证、打包（zip / DMG / PKG）以及 GitHub Actions 自动发布的完整说明，见 **[docs/NOTARIZATION.md](docs/NOTARIZATION.md)**（面向新人的分步教程）。打 tag 自动出公证包的工作流见 [.github/workflows/release.yml](.github/workflows/release.yml)。

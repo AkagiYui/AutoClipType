@@ -4,6 +4,22 @@
 
 ---
 
+## 在本机用 Xcode 公证并生成 ZIP
+
+在 Xcode 的“设置 → 账户”中登录项目所属团队 `4M56H5UB5R`，确认本机有该团队的 Developer ID Application 签名身份（含私钥）。在仓库根目录运行：
+
+```sh
+./scripts/notarize-local.sh
+```
+
+[本机公证脚本](../scripts/notarize-local.sh) 使用 Xcode 已登录的账号，将当前工作区的 Release 构建提交给 Apple 公证。它只上传公证所需的应用，不会发布到商店、推送 Git 或部署到其他设备。脚本不依赖 SSH、旧开发机、单独的 App 专用密码或 `AutoClipType-notary` 配置。
+
+每次运行都会在 `build/notarize.*` 下创建新目录。脚本给 Xcode 实际提交的应用附加票据，再解压 ZIP 检查可执行权限、签名、票据和 Gatekeeper。最后一行输出 SHA-256 和可分发 ZIP 路径。构建号默认取本机时间，可通过 `BUILD_NUMBER` 指定。
+
+如果上传成功后等待票据超时，先在 Xcode Organizer 核对公证状态。通过后运行脚本输出的 `--resume` 命令，复用本次归档，无需重新上传。
+
+如果签名失败，使用 `security find-identity -v -p codesigning` 核对本机签名身份。如果上传时登录失效，在 Xcode 中重新登录并确认团队。下文 §4 的 `notarytool` 凭据配置仅供选择该流程时使用。
+
 ## 0. 先搞懂：为什么要签名和公证？
 
 macOS 有个把关机制叫 **Gatekeeper**。别人从网上/聊天工具/AirDrop 收到一个 app 时，Gatekeeper 会检查它：
@@ -45,7 +61,7 @@ macOS 有个把关机制叫 **Gatekeeper**。别人从网上/聊天工具/AirDro
 | Apple Developer Program 会员资格 | 付费加入，见 §3.1 | — |
 | Developer ID Application 证书（含私钥） | Xcode 或开发者网站创建，见 §3.2 | 🔴 私钥极敏感 |
 | Team ID | 开发者网站，见 §3.4 | 🟢 不敏感（会出现在签名里） |
-| app 专用密码 | account.apple.com，见 §3.3 | 🔴 敏感 |
+| app 专用密码 | 使用下文的 `notarytool` 密码流程时需要，见 §3.3 | 🔴 敏感 |
 | Apple ID 邮箱 | 你自己的账号 | 🟡 半敏感 |
 
 ---
@@ -100,7 +116,7 @@ Developer ID Application: 你的名字 (4M56H5UB5R)
 
 ---
 
-## 4. 手动公证（在你自己的 Mac 上）
+## 4. 可选的 notarytool 公证流程
 
 适合第一次上手、调试、或偶尔手动出一版。
 
