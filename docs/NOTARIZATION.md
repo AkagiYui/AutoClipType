@@ -32,7 +32,7 @@ macOS 有个把关机制叫 **Gatekeeper**。别人从网上/聊天工具/AirDro
 - **签名（codesign）**：用你的证书给 app 盖章，证明「这是我做的，且之后没被篡改」。
 - **公证（notarization）**：把 app 上传给 Apple 扫一遍恶意代码，通过后 Apple 发一张「票据」。再用 `stapler` 把票据**订到** app 上，这样对方即使离线也能通过检查。
 
-> ⚠️ AutoClipType 因为要模拟全局键盘输入，**不能启用 App Sandbox**，因此也**无法上架 Mac App Store**。原因见 [README 的「为什么无法启用 App Sandbox」](../README.md)。走 Developer ID + 公证是这类工具的唯一正规分发路径。
+> AutoClipType 的 Debug 和 Release 构建都启用 App Sandbox。本文介绍 Mac App Store 之外的 Developer ID 签名与公证流程。
 
 ---
 
@@ -499,7 +499,7 @@ git push origin v0.1.0
 | 钥匙串里导出证书时**没有「私钥」子项**，导不成带私钥的 `.p12` | 这台机器只有证书没有私钥。回 §3.2 用 Xcode 在**同一台机器**重建证书，或从当初创建证书的机器导出。 |
 | 公证 `Accepted` 了，但别人打开还是报「已损坏/无法验证」 | 多半是**忘了 `stapler staple`** 或没发那个 stapler 之后重新打的 zip。务必发**订好票据后**的包。 |
 | CI 报找不到签名身份 / provisioning | 确认 5 个 Secret 都配了，且 `.p12` 里**含私钥**；本项目 workflow 用手动签名，Developer ID 不需要 provisioning profile。 |
-| app 打开后无法输入 | 多半是**辅助功能权限**没授予，或误开了 App Sandbox。参见 [README「为什么无法启用 App Sandbox」](../README.md)。 |
+| app 打开后无法输入 | 请检查[模拟按键权限](../README.md#权限)。若系统开关已开启，请退出并重新打开 AutoClipType。 |
 
 ---
 

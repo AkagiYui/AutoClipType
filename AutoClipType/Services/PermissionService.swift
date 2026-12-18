@@ -1,28 +1,15 @@
 import AppKit
-#if SANDBOX_TEST
 import CoreGraphics
-#else
-import ApplicationServices
-#endif
 
 struct PermissionService {
     static var canPostEvents: Bool {
-        #if SANDBOX_TEST
         CGPreflightPostEventAccess()
-        #else
-        AXIsProcessTrusted()
-        #endif
     }
 
     /// macOS decides whether to display a prompt. A request alone may show no UI.
     @discardableResult
     static func requestEventPosting() -> Bool {
-        #if SANDBOX_TEST
-        return CGRequestPostEventAccess()
-        #else
-        let promptKey = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-        return AXIsProcessTrustedWithOptions([promptKey: true] as CFDictionary)
-        #endif
+        CGRequestPostEventAccess()
     }
 
     static var settingsInstructions: String {

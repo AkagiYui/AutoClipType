@@ -1,35 +1,21 @@
 import XCTest
 import CoreGraphics
-import ApplicationServices
 import Security
 @testable import AutoClipType
 
 final class PermissionServiceTests: XCTestCase {
-    func testSignedHostMatchesSandboxConfiguration() throws {
+    func testMainAppIsSignedWithSandboxEnabled() throws {
+        XCTAssertEqual(Bundle.main.bundleIdentifier, "com.akagiyui.AutoClipType")
         let task = try XCTUnwrap(SecTaskCreateFromSelf(nil))
         let enabled = SecTaskCopyValueForEntitlement(
             task, "com.apple.security.app-sandbox" as CFString, nil
         ) as? Bool
-        #if SANDBOX_TEST
         XCTAssertEqual(enabled, true)
-        #else
-        XCTAssertNotEqual(enabled, true)
-        #endif
     }
 
     @MainActor
-    func testPermissionCheckUsesTheSelectedBuildBackend() {
-        #if SANDBOX_TEST
+    func testPermissionCheckUsesEventPostingAccess() {
         XCTAssertEqual(PermissionService.canPostEvents, CGPreflightPostEventAccess())
-        #if DEBUG
-        XCTAssertEqual(Bundle.main.bundleIdentifier, "com.akagiyui.AutoClipType.SandboxDebug")
-        #else
-        XCTAssertEqual(Bundle.main.bundleIdentifier, "com.akagiyui.AutoClipType.Sandbox")
-        #endif
-        #else
-        XCTAssertEqual(PermissionService.canPostEvents, AXIsProcessTrusted())
-        XCTAssertEqual(Bundle.main.bundleIdentifier, "com.akagiyui.AutoClipType")
-        #endif
     }
 
     @MainActor

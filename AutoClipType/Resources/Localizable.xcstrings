@@ -139,13 +139,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accessibility permission required"
+            "value" : "Permission to send keystrokes required"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "需要辅助功能权限"
+            "value" : "需要模拟按键权限"
           }
         }
       }
@@ -187,13 +187,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accessibility permission"
+            "value" : "Permission to send keystrokes"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "辅助功能权限"
+            "value" : "模拟按键权限"
           }
         }
       }
@@ -267,13 +267,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In System Settings → Privacy & Security → Device Control and Data Access, allow AutoClipType."
+            "value" : "In System Settings → Privacy & Security → Device Control and Data Access, allow AutoClipType. If access is already on, quit and reopen AutoClipType."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "前往“系统设置 → 隐私与安全性 → 设备控制和数据访问”，允许 AutoClipType。"
+            "value" : "前往“系统设置 → 隐私与安全性 → 设备控制和数据访问”，允许 AutoClipType。若已开启，请退出并重新打开 AutoClipType。"
           }
         }
       }
