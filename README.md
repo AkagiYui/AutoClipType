@@ -21,7 +21,7 @@ AutoClipType 是一个 macOS 菜单栏工具，用来把本机剪贴板里的文
 - 支持用户明确开启的登录后自动启动，默认关闭
 - 支持英文和简体中文，默认跟随系统语言
 - 支持浅色和深色外观，默认跟随系统主题
-- 通过 Developer ID 签名并公证后分发，未启用 App Sandbox（原因见下文「为什么无法启用 App Sandbox」）
+- 常规版使用 Developer ID 签名和公证，默认关闭 App Sandbox。另有独立的沙盒测试版。
 
 ## 隐私
 
@@ -29,7 +29,7 @@ AutoClipType 纯本地运行。它只会在你主动点击菜单或按下热键�
 
 ## 权限
 
-macOS 要求模拟键盘输入的 app 获得辅助功能权限。
+向其他 App 发送模拟按键需要用户授权。常规版检查辅助功能权限，沙盒测试版单独检查发送事件的权限。
 
 首次使用时，在 AutoClipType 设置中点按“打开系统设置”。即使没有弹出授权提示，也可以在“系统设置 → 隐私与安全性”中手动授权。
 
@@ -37,19 +37,24 @@ macOS 要求模拟键盘输入的 app 获得辅助功能权限。
 - macOS 27.0 至 27.2，在“设备控制和数据访问”中允许 AutoClipType。
 - 较早版本，在“辅助功能”中打开 AutoClipType。若未列出，点按“+”添加。
 
-## 为什么无法启用 App Sandbox
+## 沙盒测试版
 
-AutoClipType 靠 `CGEventPost` 合成并发送键盘事件来"打字"，这属于**控制整台电脑**的行为，macOS 要求它获得**辅助功能（Accessibility）**权限。
+运行 `./scripts/notarize-local.sh --sandbox-test` 构建并公证独立的 **AutoClipType Sandbox**。配置来自 [SandboxTest.xcconfig](Config/SandboxTest.xcconfig)。Release 使用 `com.akagiyui.AutoClipType.Sandbox`，Debug 使用 `com.akagiyui.AutoClipType.SandboxDebug`，避免临时签名的测试进程与公证版共用容器。
 
-而 App Sandbox 的设计目标恰恰是禁止 app 越出自身沙盒去控制系统，两者在架构层面**根本冲突**。一旦启用 App Sandbox：
+沙盒版采用 `CGPreflightPostEventAccess()` 和 `CGRequestPostEventAccess()` 检查并申请发送按键的权限。输入仍由 `CGEvent.post` 完成。发送事件和完整的辅助功能访问有不同的权限检查，详见 [Apple DTS 对沙盒事件发送的说明](https://developer.apple.com/forums/thread/789896)。Developer ID 公证和 Mac App Store 审核是独立流程。
 
-- 辅助功能授权弹框**永远不会出现**；
-- app **无法**出现在「系统设置 > 隐私与安全性 > 辅助功能」列表里，用户连手动「+」添加都无法真正生效；
-- `AXIsProcessTrusted()` **始终返回 `false`**，即输入功能完全不可用。
+1. 先退出常规版，避免两个版本争用同一全局热键。解压 ZIP 并打开带 Sandbox 标记的版本。
+2. 在设置窗口中点按“打开系统设置”，为 **AutoClipType Sandbox** 单独授权。根据系统提示重新打开测试版。
+3. 在空白文本框中使用默认热键输入 `aA|Zz中文🙂`，检查大小写、管道符和末尾字符。远程控制台可先测试 `aA|Zz` 并确认末尾没有连发。
+4. 打开“按 Esc 停止本次输入”，增大字符间延迟，输入一段较长的测试文本。按 Esc 后应停止，再次触发应能正常输入。
 
-关闭 App Sandbox 后，上述一切恢复正常。这也意味着本 app **无法上架 Mac App Store**（App Store 要求必须开启 App Sandbox，且不允许此类全局键盘控制功能）——对需要辅助功能的工具类 app 来说，走 Developer ID 签名 + 公证的分发方式是标准做法。
+本地运行沙盒单元测试可使用以下命令。单元测试检查签名权限、按键事件和取消逻辑，跨应用输入仍需在授权后单独验证。
 
-> 这一限制已由 Apple 官方开发者论坛中同类案例（菜单栏工具 + Accessibility）以及 Apple DTS 工程师的答复所证实，并非本项目的配置问题。
+```sh
+xcodebuild test -project AutoClipType.xcodeproj -scheme AutoClipType \
+  -destination 'platform=macOS' -xcconfig Config/SandboxTest.xcconfig \
+  -derivedDataPath build/SandboxTests CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=-
+```
 
 ## 构建与分发
 

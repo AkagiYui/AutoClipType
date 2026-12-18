@@ -68,16 +68,16 @@ struct SettingsView: View {
 
             Section {
                 HStack(spacing: 12) {
-                    Image(systemName: appState.accessibilityTrusted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(appState.accessibilityTrusted ? .green : .yellow)
+                    Image(systemName: appState.canPostEvents ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                        .foregroundStyle(appState.canPostEvents ? .green : .yellow)
 
-                    Text(appState.accessibilityTrusted ? String(localized: "permissions.accessibility.granted") : String(localized: "permissions.accessibility.missing"))
+                    Text(appState.canPostEvents ? String(localized: "permissions.accessibility.granted") : String(localized: "permissions.accessibility.missing"))
 
                     Spacer()
 
                     Button(String(localized: "permissions.openSystemSettings")) {
-                        settingsOpenFailed = !PermissionService.openAccessibilitySettings(
-                            trusted: PermissionService.isAccessibilityTrusted
+                        settingsOpenFailed = !PermissionService.openEventPostingSettings(
+                            trusted: PermissionService.canPostEvents
                         )
                     }
                     .alert("permissions.openFailed", isPresented: $settingsOpenFailed) {
@@ -89,7 +89,7 @@ struct SettingsView: View {
             } header: {
                 Text("permissions.accessibility")
             } footer: {
-                if !appState.accessibilityTrusted {
+                if !appState.canPostEvents {
                     Text(PermissionService.settingsInstructions)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -194,7 +194,7 @@ struct SettingsView: View {
     }
 
     private func refreshPermissionState() {
-        appState.accessibilityTrusted = PermissionService.isAccessibilityTrusted
+        appState.canPostEvents = PermissionService.canPostEvents
     }
 }
 

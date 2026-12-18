@@ -4,6 +4,6 @@ import Observation
 @Observable
 final class AppState {
     var isTyping = false
-    var accessibilityTrusted = PermissionService.isAccessibilityTrusted
+    var canPostEvents = PermissionService.canPostEvents
     var lastErrorMessage: String?
 }

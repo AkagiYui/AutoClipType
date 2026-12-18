@@ -30,15 +30,15 @@ final class AutoClipType {
     func startTypingFromClipboard() {
         guard typingTask == nil else { return }
 
-        guard PermissionService.isAccessibilityTrusted else {
-            appState.accessibilityTrusted = false
-            PermissionService.requestAccessibility()
+        guard PermissionService.canPostEvents else {
+            appState.canPostEvents = false
+            PermissionService.requestEventPosting()
             appState.lastErrorMessage = String(localized: "notification.accessibilityMissing.title")
             notificationService.notifyImportantError(titleKey: "notification.accessibilityMissing.title")
             return
         }
 
-        appState.accessibilityTrusted = true
+        appState.canPostEvents = true
 
         guard let text = NSPasteboard.general.string(forType: .string), !text.isEmpty else {
             appState.lastErrorMessage = String(localized: "notification.clipboardEmpty.title")

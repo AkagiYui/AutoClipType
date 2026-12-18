@@ -35,6 +35,9 @@ final class SettingsWindowController {
 
         let window = NSWindow(contentViewController: hostingController)
         window.title = String(localized: "settings.title")
+        #if SANDBOX_TEST
+        window.title += " (Sandbox)"
+        #endif
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         window.isReleasedWhenClosed = false
         window.contentMinSize = SettingsWindowLayout.minimumContentSize

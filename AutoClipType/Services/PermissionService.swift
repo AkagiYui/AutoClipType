@@ -1,16 +1,28 @@
 import AppKit
+#if SANDBOX_TEST
+import CoreGraphics
+#else
 import ApplicationServices
+#endif
 
 struct PermissionService {
-    static var isAccessibilityTrusted: Bool {
+    static var canPostEvents: Bool {
+        #if SANDBOX_TEST
+        CGPreflightPostEventAccess()
+        #else
         AXIsProcessTrusted()
+        #endif
     }
 
     /// macOS decides whether to display a prompt. A request alone may show no UI.
     @discardableResult
-    static func requestAccessibility() -> Bool {
+    static func requestEventPosting() -> Bool {
+        #if SANDBOX_TEST
+        return CGRequestPostEventAccess()
+        #else
         let promptKey = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
         return AXIsProcessTrustedWithOptions([promptKey: true] as CFDictionary)
+        #endif
     }
 
     static var settingsInstructions: String {
@@ -23,9 +35,9 @@ struct PermissionService {
         }
     }
 
-    static func openAccessibilitySettings(
+    static func openEventPostingSettings(
         trusted: Bool,
-        request: () -> Bool = { requestAccessibility() },
+        request: () -> Bool = { requestEventPosting() },
         open: (URL) -> Bool = { NSWorkspace.shared.open($0) }
     ) -> Bool {
         // Register the request so the app can appear under Recently Requested.

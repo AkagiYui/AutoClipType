@@ -9,13 +9,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         UNUserNotificationCenter.current().delegate = self
-        services.appState.accessibilityTrusted = PermissionService.isAccessibilityTrusted
+        services.appState.canPostEvents = PermissionService.canPostEvents
         createStatusItem()
         services.registerCurrentHotKey()
+        #if SANDBOX_TEST && !DEBUG
+        if !services.appState.canPostEvents {
+            openSettings()
+        }
+        #endif
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
-        services.appState.accessibilityTrusted = PermissionService.isAccessibilityTrusted
+        services.appState.canPostEvents = PermissionService.canPostEvents
     }
 
     func userNotificationCenter(
@@ -32,6 +37,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
             accessibilityDescription: String(localized: "app.menu.icon")
         )
         item.button?.image?.isTemplate = true
+        #if SANDBOX_TEST
+        item.button?.title = " Sandbox"
+        #endif
 
         let menu = NSMenu()
         menu.delegate = self
