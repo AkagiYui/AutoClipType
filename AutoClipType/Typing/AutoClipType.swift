@@ -4,10 +4,16 @@ import Foundation
 
 @MainActor
 final class AutoClipType {
+    nonisolated static let defaultModifierReleaseTimeout: Duration = .seconds(1.5)
+    nonisolated static let defaultModifierPollInterval: Duration = .milliseconds(5)
+
     private let settings: SettingsStore
     private let appState: AppState
     private let notificationService: NotificationService
     private let escapeHotKey: HotKeyRegistrar
+    private let modifierFlagsProvider: () -> CGEventFlags
+    private let modifierReleaseTimeout: Duration
+    private let modifierPollInterval: Duration
     private var typingTask: Task<Void, Never>?
     private var typingGeneration = 0
 
@@ -15,12 +21,18 @@ final class AutoClipType {
         settings: SettingsStore,
         appState: AppState,
         notificationService: NotificationService,
-        escapeHotKey: HotKeyRegistrar
+        escapeHotKey: HotKeyRegistrar,
+        modifierFlagsProvider: @escaping () -> CGEventFlags = KeyboardEvents.currentModifierFlags,
+        modifierReleaseTimeout: Duration = AutoClipType.defaultModifierReleaseTimeout,
+        modifierPollInterval: Duration = AutoClipType.defaultModifierPollInterval
     ) {
         self.escapeHotKey = escapeHotKey
         self.settings = settings
         self.appState = appState
         self.notificationService = notificationService
+        self.modifierFlagsProvider = modifierFlagsProvider
+        self.modifierReleaseTimeout = modifierReleaseTimeout
+        self.modifierPollInterval = modifierPollInterval
     }
 
     var isTyping: Bool {
@@ -46,9 +58,10 @@ final class AutoClipType {
             return
         }
 
+        let eventSource = KeyboardEvents.makeEventSource()
         startTyping(TextTokenizer.tokens(for: text)) { token in
             // Cancellation can only interrupt typing between complete keystrokes.
-            for event in KeyboardEvents.make(for: token) {
+            for event in KeyboardEvents.make(for: token, source: eventSource) {
                 event.post(tap: .cghidEventTap)
             }
         }
@@ -64,6 +77,7 @@ final class AutoClipType {
         appState.isTyping = true
         typingTask = Task { [weak self] in
             do {
+                try await self?.waitForModifiersRelease()
                 var delay = startDelay
                 for token in tokens {
                     if delay > 0 {
@@ -76,13 +90,27 @@ final class AutoClipType {
                     delay = characterDelay
                 }
             } catch {
-                // Cancellation interrupts the start delay or the gap between keys.
+                // Cancellation interrupts modifier wait, start delay, or the gap between keys.
             }
 
             guard self?.typingGeneration == generation else { return }
             self?.finishTyping()
         }
         updateEscapeHotKey()
+    }
+
+    private func waitForModifiersRelease() async throws {
+        guard KeyboardEvents.hasTransientModifiers(modifierFlagsProvider()) else { return }
+
+        let clock = ContinuousClock()
+        let deadline = clock.now + modifierReleaseTimeout
+        while KeyboardEvents.hasTransientModifiers(modifierFlagsProvider()) {
+            try Task.checkCancellation()
+            let now = clock.now
+            if now >= deadline { break }
+            let remaining = deadline - now
+            try await Task.sleep(for: min(modifierPollInterval, remaining))
+        }
     }
 
     func updateEscapeHotKey() {

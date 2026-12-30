@@ -2,8 +2,29 @@ import Carbon
 import CoreGraphics
 
 enum KeyboardEvents {
-    static func make(for token: TextToken) -> [CGEvent] {
-        guard let source = CGEventSource(stateID: .hidSystemState) else { return [] }
+    // Only momentary modifiers from a trigger hotkey should delay typing;
+    // toggle states like Caps Lock (.maskAlphaShift) must not block input.
+    nonisolated static let transientModifiers: CGEventFlags = [
+        .maskCommand,
+        .maskShift,
+        .maskAlternate,
+        .maskControl
+    ]
+
+    nonisolated static func hasTransientModifiers(_ flags: CGEventFlags) -> Bool {
+        !flags.intersection(transientModifiers).isEmpty
+    }
+
+    nonisolated static func currentModifierFlags() -> CGEventFlags {
+        CGEventSource.flagsState(.hidSystemState)
+    }
+
+    nonisolated static func makeEventSource() -> CGEventSource? {
+        CGEventSource(stateID: .privateState)
+    }
+
+    static func make(for token: TextToken, source: CGEventSource? = nil) -> [CGEvent] {
+        guard let source = source ?? makeEventSource() else { return [] }
 
         let stroke: PhysicalKeyStroke
         let text: String?

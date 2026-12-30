@@ -39,6 +39,40 @@ final class KeyboardEventsTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testEventSourceUsesPrivateStateAndCanBeReused() throws {
+        let source = try XCTUnwrap(KeyboardEvents.makeEventSource())
+        let otherSource = try XCTUnwrap(KeyboardEvents.makeEventSource())
+        XCTAssertNotEqual(source.sourceStateID, .hidSystemState)
+        XCTAssertNotEqual(source.sourceStateID, .combinedSessionState)
+        XCTAssertNotEqual(source.sourceStateID, otherSource.sourceStateID)
+
+        let events = TextTokenizer.tokens(for: "Kwxf").flatMap {
+            KeyboardEvents.make(for: $0, source: source)
+        }
+        // K uses 4 events (shiftDown, down, up, shiftUp); w, x, f each use 2 events (down, up).
+        XCTAssertEqual(events.count, 10)
+        XCTAssertEqual(events[0].type, .flagsChanged)
+        XCTAssertEqual(events[3].type, .flagsChanged)
+        XCTAssertEqual(events[3].flags, [])
+        for lowercaseEvent in events.dropFirst(4) {
+            XCTAssertTrue(lowercaseEvent.flags.isEmpty)
+        }
+        XCTAssertEqual(events.dropFirst(4).map(unicodeText), ["w", "w", "x", "x", "f", "f"])
+    }
+
+    func testTransientModifierDetectionExcludesCapsLock() {
+        XCTAssertFalse(KeyboardEvents.hasTransientModifiers([]))
+        XCTAssertFalse(KeyboardEvents.hasTransientModifiers(.maskAlphaShift))
+        XCTAssertFalse(KeyboardEvents.hasTransientModifiers([.maskAlphaShift, .maskNumericPad, .maskNonCoalesced]))
+
+        XCTAssertTrue(KeyboardEvents.hasTransientModifiers(.maskCommand))
+        XCTAssertTrue(KeyboardEvents.hasTransientModifiers(.maskShift))
+        XCTAssertTrue(KeyboardEvents.hasTransientModifiers(.maskAlternate))
+        XCTAssertTrue(KeyboardEvents.hasTransientModifiers(.maskControl))
+        XCTAssertTrue(KeyboardEvents.hasTransientModifiers([.maskAlphaShift, .maskShift]))
+    }
+
     private func unicodeText(_ event: CGEvent) -> String {
         var units = [UniChar](repeating: 0, count: 64)
         var length = 0
