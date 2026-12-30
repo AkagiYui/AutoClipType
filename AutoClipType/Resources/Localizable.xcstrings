@@ -150,22 +150,6 @@
         }
       }
     },
-    "notification.escapeUnavailable.title" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esc is unavailable. Press the trigger hotkey again to stop typing."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esc 暂不可用，请再次按下触发热键停止输入。"
-          }
-        }
-      }
-    },
     "notification.clipboardEmpty.title" : {
       "localizations" : {
         "en" : {
@@ -178,6 +162,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "剪贴板没有文本"
+          }
+        }
+      }
+    },
+    "notification.escapeUnavailable.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esc is unavailable. Press the trigger hotkey again to stop typing."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esc 暂不可用，请再次按下触发热键停止输入。"
           }
         }
       }
@@ -342,22 +343,6 @@
         }
       }
     },
-    "settings.restoreDefaults" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restore Defaults"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "恢复默认"
-          }
-        }
-      }
-    },
     "settings.hotkey" : {
       "localizations" : {
         "en" : {
@@ -386,22 +371,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "输入过程中再次按下此热键可停止输入。"
-          }
-        }
-      }
-    },
-    "settings.stopOnEscape" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Press Esc to stop typing"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按 Esc 停止本次输入"
           }
         }
       }
@@ -470,6 +439,22 @@
         }
       }
     },
+    "settings.restoreDefaults" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Defaults"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复默认"
+          }
+        }
+      }
+    },
     "settings.secondsUnit" : {
       "localizations" : {
         "en" : {
@@ -498,6 +483,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "开始前延迟"
+          }
+        }
+      }
+    },
+    "settings.stopOnEscape" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press Esc to stop typing"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按 Esc 停止本次输入"
           }
         }
       }

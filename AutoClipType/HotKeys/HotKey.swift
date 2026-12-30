@@ -6,7 +6,7 @@ struct HotKey: Codable, Equatable {
     var keyCode: UInt32
     var modifiers: HotKeyModifiers
 
-    static let defaultTrigger = HotKey(keyCode: UInt32(kVK_ANSI_V), modifiers: [.control, .option])
+    static let defaultTrigger = HotKey(keyCode: UInt32(kVK_ANSI_V), modifiers: [.command, .shift])
 
     var isValid: Bool {
         !modifiers.isEmpty || Self.isFunctionKey(keyCode)

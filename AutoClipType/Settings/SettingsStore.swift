@@ -2,6 +2,8 @@ import Foundation
 
 @MainActor
 final class SettingsStore {
+    static let defaultStopOnEscape = true
+
     private let defaults: UserDefaults
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
@@ -48,7 +50,7 @@ final class SettingsStore {
     }
 
     var stopOnEscape: Bool {
-        get { defaults.bool(forKey: SettingsKeys.stopOnEscape) }
+        get { defaults.object(forKey: SettingsKeys.stopOnEscape) as? Bool ?? Self.defaultStopOnEscape }
         set { defaults.set(newValue, forKey: SettingsKeys.stopOnEscape) }
     }
 

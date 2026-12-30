@@ -4,14 +4,14 @@ import XCTest
 
 final class EscapeStopTests: XCTestCase {
     @MainActor
-    func testDefaultIsOffAndChoicePersists() throws {
+    func testDefaultIsOnAndDisablingPersists() throws {
         let name = "AutoClipTypeTests.\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let settings = SettingsStore(defaults: defaults)
-        XCTAssertFalse(settings.stopOnEscape)
-        settings.stopOnEscape = true
-        XCTAssertTrue(SettingsStore(defaults: defaults).stopOnEscape)
+        XCTAssertTrue(settings.stopOnEscape)
+        settings.stopOnEscape = false
+        XCTAssertFalse(SettingsStore(defaults: defaults).stopOnEscape)
         XCTAssertFalse(HotKey(keyCode: UInt32(kVK_Escape), modifiers: []).isValid)
     }
 
@@ -20,7 +20,6 @@ final class EscapeStopTests: XCTestCase {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
         fixture.settings.startDelay = 5
-        fixture.settings.stopOnEscape = true
         fixture.start()
         let id = try XCTUnwrap(fixture.escape.registeredID)
         try sendHotKey(id)
@@ -42,6 +41,7 @@ final class EscapeStopTests: XCTestCase {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
         fixture.settings.characterDelay = 5
+        fixture.settings.stopOnEscape = false
         fixture.start()
         XCTAssertNil(fixture.escape.registeredID)
         try await waitUntil { fixture.output.count == 1 }

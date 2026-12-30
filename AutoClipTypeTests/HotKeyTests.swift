@@ -3,12 +3,25 @@ import Carbon
 @testable import AutoClipType
 
 final class HotKeyTests: XCTestCase {
-    func testDefaultHotKeyIsControlOptionV() {
+    func testDefaultHotKeyIsCommandShiftV() {
         let hotKey = HotKey.defaultTrigger
 
         XCTAssertEqual(hotKey.keyCode, 9)
-        XCTAssertEqual(hotKey.modifiers, [.control, .option])
-        XCTAssertEqual(hotKey.displayString, "⌃⌥V")
+        XCTAssertEqual(hotKey.modifiers, [.command, .shift])
+        XCTAssertEqual(hotKey.carbonModifiers, UInt32(cmdKey | shiftKey))
+        XCTAssertEqual(hotKey.displayString, "⌘⇧V")
+    }
+
+    @MainActor
+    func testDefaultHotKeyDoesNotOverrideSavedShortcut() throws {
+        let name = "AutoClipTypeTests.\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = SettingsStore(defaults: defaults)
+        XCTAssertEqual(settings.hotKey, .defaultTrigger)
+        let previous = HotKey(keyCode: UInt32(kVK_ANSI_V), modifiers: [.control, .option])
+        settings.hotKey = previous
+        XCTAssertEqual(SettingsStore(defaults: defaults).hotKey, previous)
     }
 
     func testHotKeyRequiresAtLeastOneModifier() {

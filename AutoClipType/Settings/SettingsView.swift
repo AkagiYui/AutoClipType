@@ -4,10 +4,10 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(\.settingsStore) private var settings
     @Environment(AppState.self) private var appState
-    @State private var characterDelay = 0.1
-    @State private var startDelay = 0.0
+    @State private var characterDelay = DelaySettings.defaultCharacterDelay
+    @State private var startDelay = DelaySettings.defaultStartDelay
     @State private var hotKey = HotKey.defaultTrigger
-    @State private var stopOnEscape = false
+    @State private var stopOnEscape = SettingsStore.defaultStopOnEscape
     @State private var launchAtLogin = false
     @State private var settingsOpenFailed = false
 
